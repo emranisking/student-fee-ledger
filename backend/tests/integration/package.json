@@ -1,0 +1,11 @@
+{
+  "name": "fee-ledger-api-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 ."
+  },
+  "devDependencies": {
+    "pg": "^8.13.0"
+  }
+}
