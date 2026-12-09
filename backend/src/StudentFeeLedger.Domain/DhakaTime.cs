@@ -6,7 +6,18 @@ namespace StudentFeeLedger.Domain;
 /// <summary>A business "day" is an Asia/Dhaka calendar day, whatever the server time zone is.</summary>
 public static partial class DhakaTime
 {
-    private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Asia/Dhaka");
+    private static readonly TimeZoneInfo Zone = Load();
+
+    // Bangladesh has no daylight saving, so a fixed UTC+6 is a safe fallback if the
+    // server image ships without time zone data.
+    private static TimeZoneInfo Load()
+    {
+        try { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Dhaka"); }
+        catch (TimeZoneNotFoundException)
+        {
+            return TimeZoneInfo.CreateCustomTimeZone("Asia/Dhaka", TimeSpan.FromHours(6), "Bangladesh Standard Time", "BST");
+        }
+    }
 
     /// <summary>Half-open UTC range [start, end) covering one Dhaka calendar day.</summary>
     public static (DateTimeOffset Start, DateTimeOffset End) DayRange(DateOnly date) =>

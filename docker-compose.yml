@@ -1,0 +1,38 @@
+# PostgreSQL and Redis for local development:   docker compose up -d
+# Whole system including TWO backend instances: docker compose --profile full up --build
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ledger
+      POSTGRES_DB: fee_ledger
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d fee_ledger"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  # Two identical instances on one database: this is how multi-instance correctness is demonstrated.
+  api1: &api
+    profiles: ["full"]
+    build: ./backend
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment: &apienv
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      CORS_ORIGINS: http://localhost:5173
+    ports: ["8080:8080"]
+  api2:
+    <<: *api
+    ports: ["8081:8080"]
+
+volumes:
+  pgdata:
