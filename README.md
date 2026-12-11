@@ -14,18 +14,12 @@ receipts with gap-free numbers, reversals (never deletes), and daily collection 
 ## Run the application
 
 ```bash
-# 1. PostgreSQL and Redis
-docker compose up -d
+#1. run the whole project
+cp env.example .env
+docker compose up --build
 
-# 2. Backend  ->  http://localhost:8080   (creates the database tables on first start)
-cd backend
-dotnet run --project src/StudentFeeLedger.Api
+then visit http://localhost:5173
 
-# 3. Frontend  ->  http://localhost:5173   (new terminal)
-cd frontend
-cp .env.example .env        # sets VITE_API_URL=http://localhost:8080
-npm install
-npm run dev
 ```
 
 Open http://localhost:5173, go to **Setup**, create a branch and a program, pick the branch in the top dropdown, then enroll a student.
