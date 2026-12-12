@@ -38,8 +38,6 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       ASPNETCORE_URLS: http://0.0.0.0:8080
-      # Same-origin through nginx, so CORS is not needed for the browser.
-      # Kept for direct :8080 access during debugging:
       CORS_ORIGINS: http://localhost:8080,http://localhost:5173
     ports:
       - "8080:8080"
@@ -48,6 +46,12 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/localhost/8080 && printf \"GET /health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"200 OK\" <&3' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
 
   web:
     build:
@@ -56,9 +60,16 @@ services:
       args:
         VITE_API_URL: /api
     ports:
-      - "5173:80"          # open http://localhost:5173
+      - "5173:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ >/dev/null 2>&1 || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
 
   # Optional second API instance for the multi-instance concurrency check.
   # Enable with: docker compose --profile full up --build
@@ -84,6 +95,30 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  banner:
+    image: alpine:3.20
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    restart: "no"
+    command: >
+      sh -c '
+      printf "\n";
+      printf "========================================================\n";
+      printf "  Student Fee Ledger is up and running\n";
+      printf "--------------------------------------------------------\n";
+      printf "  Frontend            : http://localhost:5173\n";
+      printf "  Backend             : http://localhost:8080\n";
+      printf "  API health          : http://localhost:8080/health\n";
+      printf "  API via web (proxy) : http://localhost:5173/api/health\n";
+      printf "  PostgreSQL          : localhost:5432  (db=fee_ledger user=ledger)\n";
+      printf "  Redis               : localhost:6379\n";
+      printf "========================================================\n";
+      printf "\n";
+      '
 
 volumes:
   pgdata:
